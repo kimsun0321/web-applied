@@ -1,3 +1,4 @@
+
 // ゲーム全体の更新と描画
 
 let gameState = "title";
@@ -17,13 +18,17 @@ function resetGame() {
   player.facing = 1;
   player.hp = MAX_HP;
   player.hitTimer = 0;
+  player.aim = 0;
 
   // キー入力をリセット
   for (const key in keys) {
     keys[key] = false;
   }
 
+  // 敵・ファイアバー・盾をリセット
   resetEnemies();
+  resetBars();
+  resetShield();
 
   survivalTime = 0;
   gameState = "playing";
@@ -49,10 +54,27 @@ function update(dt) {
 
   const prevBottom = player.y + player.h;
 
+  // プレイヤーと敵の更新
   updatePlayer(dt);
   updateEnemies(dt);
 
+  // コインの浮遊
+  updateCoin(dt);
+
+  // ファイアバーの回転
+  updateBars(dt);
+
+  // 盾の回転
+  updateShield(dt);
+
+  // 盾と敵の衝突判定
+  collideWithShield();
+
+  // プレイヤーと敵の衝突判定
   collideWithEnemies(prevBottom);
+
+  // ファイアバーとの衝突判定
+  collideWithBars();
 
   // HPが0になったら終了
   if (player.hp <= 0) {
@@ -84,9 +106,16 @@ function draw() {
     return;
   }
 
+  // 敵と障害物
+  drawBars();
   drawEnemies();
-  drawPlayer();
 
+  // プレイヤーと追加機能
+  drawPlayer();
+  drawCannon();
+  drawShield();
+
+  // 生存時間
   ctx.fillStyle = "white";
   ctx.font = "14px monospace";
   ctx.fillText(

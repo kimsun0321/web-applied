@@ -1,5 +1,4 @@
-
-// ゲーム全体の更新と描画
+﻿// ゲーム全体の更新と描画
 
 let gameState = "title";
 let survivalTime = 0;
@@ -25,9 +24,8 @@ function resetGame() {
     keys[key] = false;
   }
 
-  // 敵・ファイアバー・盾をリセット
+  // 敵と盾をリセット
   resetEnemies();
-  resetBars();
   resetShield();
 
   survivalTime = 0;
@@ -54,17 +52,13 @@ function update(dt) {
 
   const prevBottom = player.y + player.h;
 
-  // プレイヤーと敵の更新
+  // プレイヤーを更新
   updatePlayer(dt);
+
+  // 敵を更新
   updateEnemies(dt);
 
-  // コインの浮遊
-  updateCoin(dt);
-
-  // ファイアバーの回転
-  updateBars(dt);
-
-  // 盾の回転
+  // 盾を更新
   updateShield(dt);
 
   // 盾と敵の衝突判定
@@ -73,10 +67,7 @@ function update(dt) {
   // プレイヤーと敵の衝突判定
   collideWithEnemies(prevBottom);
 
-  // ファイアバーとの衝突判定
-  collideWithBars();
-
-  // HPが0になったら終了
+  // HPが0になったらゲームオーバー
   if (player.hp <= 0) {
     player.hp = 0;
     gameState = "gameover";
@@ -98,21 +89,22 @@ function draw() {
 
   drawStage();
 
+  // タイトル画面
   if (gameState === "title") {
-    drawCenteredMessage("気づく敵ランナー", 75, 30);
-    drawCenteredMessage("近づく敵を避けて生き残れ！", 115, 18);
-    drawCenteredMessage("← →：移動   Space：ジャンプ", 155, 16);
-    drawCenteredMessage("Enterキーでスタート", 190, 18);
+    drawCenteredMessage("気づく敵ランナー", 65, 30);
+    drawCenteredMessage("近づく敵を避けて生き残れ！", 105, 18);
+    drawCenteredMessage("← →：移動   Space：ジャンプ", 145, 16);
+    drawCenteredMessage("Enterキーでスタート", 185, 18);
     return;
   }
 
-  // 敵と障害物
-  drawBars();
+  // 敵を描く
   drawEnemies();
 
-  // プレイヤーと追加機能
+  // プレイヤーを描く
   drawPlayer();
-  drawCannon();
+
+  // 盾を描く
   drawShield();
 
   // 生存時間
@@ -124,16 +116,19 @@ function draw() {
     20
   );
 
+  // ゲームオーバー画面
   if (gameState === "gameover") {
     ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     drawCenteredMessage("GAME OVER", 85, 32);
+
     drawCenteredMessage(
       "生存時間：" + survivalTime.toFixed(1) + "秒",
       125,
       20
     );
+
     drawCenteredMessage("Enterキーでもう一度遊ぶ", 170, 18);
   }
 }
@@ -145,7 +140,6 @@ function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.033);
   last = now;
 
-  // 次のフレームを先に予約する
   requestAnimationFrame(loop);
 
   update(dt);

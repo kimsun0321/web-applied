@@ -1,9 +1,10 @@
-﻿<!DOCTYPE html>
+
+<!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>豌励▼縺乗雰繝ｩ繝ｳ繝翫・</title>
+  <title>気づく敵ランナー</title>
 
   <style>
     body {
@@ -20,12 +21,20 @@
       margin: 20px auto;
       border: 2px solid white;
       background-color: #87ceeb;
+      max-width: 100%;
     }
   </style>
 </head>
 
 <body>
-  <h1>豌励▼縺乗雰繝ｩ繝ｳ繝翫・</h1>
+  <h1>気づく敵ランナー</h1>
+
+  <p>
+    ← →：移動　
+    Space：ジャンプ　
+    マウスクリック：弾を撃つ　
+    Enter：開始・再挑戦
+  </p>
 
   <canvas id="stage" width="600" height="240"></canvas>
 
@@ -34,6 +43,7 @@
   <script src="player.js"></script>
   <script src="enemy.js"></script>
   <script src="shield.js"></script>
+  <script src="bullet.js"></script>
   <script src="main.js"></script>
 </body>
 </html>

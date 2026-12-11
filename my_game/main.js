@@ -1,4 +1,5 @@
-﻿// ゲーム全体の更新と描画
+﻿
+// ゲーム全体の更新と描画
 
 let gameState = "title";
 let survivalTime = 0;
@@ -27,6 +28,10 @@ function resetGame() {
   // 敵と盾をリセット
   resetEnemies();
   resetShield();
+
+  // 弾とエフェクトをリセット
+  resetBullets();
+  resetHitEffects();
 
   survivalTime = 0;
   gameState = "playing";
@@ -61,11 +66,20 @@ function update(dt) {
   // 盾を更新
   updateShield(dt);
 
+  // 弾を更新
+  updateBullets(dt);
+
   // 盾と敵の衝突判定
   collideWithShield();
 
   // プレイヤーと敵の衝突判定
   collideWithEnemies(prevBottom);
+
+  // 弾と敵の衝突判定
+  collideBullets();
+
+  // 命中エフェクトを更新
+  updateHitEffects(dt);
 
   // HPが0になったらゲームオーバー
   if (player.hp <= 0) {
@@ -94,15 +108,25 @@ function draw() {
     drawCenteredMessage("気づく敵ランナー", 65, 30);
     drawCenteredMessage("近づく敵を避けて生き残れ！", 105, 18);
     drawCenteredMessage("← →：移動   Space：ジャンプ", 145, 16);
-    drawCenteredMessage("Enterキーでスタート", 185, 18);
+    drawCenteredMessage("マウスクリック：弾を撃つ", 175, 16);
+    drawCenteredMessage("Enterキーでスタート", 205, 18);
     return;
   }
 
   // 敵を描く
   drawEnemies();
 
+  // 弾を描く
+  drawBullets();
+
+  // 命中エフェクトを描く
+  drawHitEffects();
+
   // プレイヤーを描く
   drawPlayer();
+
+  // 砲身を描く
+  drawCannon();
 
   // 盾を描く
   drawShield();

@@ -1,3 +1,4 @@
+
 // 敵の設定
 
 // 敵を1体作る
@@ -38,8 +39,6 @@ resetEnemies();
 // 敵を動かす
 function updateEnemies(dt) {
   for (const enemy of enemies) {
-
-    // 特殊な敵はプレイヤーとの距離で速さを変える
     if (enemy.type === "chase") {
       const dx =
         (player.x + player.w / 2) -

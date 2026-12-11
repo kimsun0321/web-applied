@@ -1,3 +1,4 @@
+
 // プレイヤーの設定
 
 const GRAVITY = 2000;
@@ -23,7 +24,8 @@ const player = {
   frameTimer: 0,
   facing: 1,
   hp: MAX_HP,
-  hitTimer: 0
+  hitTimer: 0,
+  aim: 0
 };
 
 // プレイヤー画像
@@ -162,6 +164,15 @@ function updatePlayer(dt) {
   if (player.hitTimer > 0) {
     player.hitTimer = Math.max(0, player.hitTimer - dt);
   }
+
+  // マウスの方向を計算
+  const pcx = player.x + player.w / 2;
+  const pcy = player.y + player.h / 2;
+
+  player.aim = Math.atan2(
+    mouse.y - pcy,
+    mouse.x - pcx
+  );
 }
 
 // プレイヤーを描く
@@ -197,7 +208,6 @@ function drawPlayer() {
       player.h
     );
   } else {
-    // 画像が読み込めない場合は黄色い四角を表示
     ctx.fillStyle = "#ffd700";
     ctx.fillRect(player.x, player.y, player.w, player.h);
   }
@@ -208,4 +218,21 @@ function drawPlayer() {
   ctx.fillStyle = "white";
   ctx.font = "14px monospace";
   ctx.fillText("HP = " + player.hp, 10, 20);
+}
+
+// 砲身を描く
+function drawCannon() {
+  ctx.save();
+
+  ctx.translate(
+    player.x + player.w / 2,
+    player.y + player.h / 2
+  );
+
+  ctx.rotate(player.aim);
+
+  ctx.fillStyle = "#ffd166";
+  ctx.fillRect(0, -3, 28, 6);
+
+  ctx.restore();
 }

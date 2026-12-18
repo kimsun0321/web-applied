@@ -1,15 +1,15 @@
 
 // プレイヤーの設定
-
 const GRAVITY = 2000;
 const JUMP_SPEED = 700;
 const MOVE_SPEED = 240;
 const MAX_JUMPS = 2;
 
-// 課題の数値変更
+// HPと無敵時間
 const MAX_HP = 4;
 const HIT_TIME = 1.5;
 
+// プレイヤー本体
 const player = {
   x: 80,
   y: 20,
@@ -35,9 +35,10 @@ playerImg.src = "7-3_bird.png";
 const FRAME_SIZE = 32;
 const FRAME_TIME = 0.12;
 
+// アニメーション設定
 const ANIMS = {
   idle: { row: 0, count: 2 },
-  run:  { row: 1, count: 4 },
+  run: { row: 1, count: 4 },
   jump: { row: 2, count: 2 },
   fall: { row: 3, count: 2 }
 };
@@ -57,7 +58,7 @@ document.addEventListener("keydown", (e) => {
 
   keys[e.code] = true;
 
-  // ジャンプ
+  // 2段ジャンプ
   if (
     e.code === "Space" &&
     !e.repeat &&
@@ -74,15 +75,48 @@ document.addEventListener("keyup", (e) => {
   keys[e.code] = false;
 });
 
-// 床との衝突判定
-function collideWithFloor() {
-  if (player.y + player.h >= floor.y) {
-    player.y = floor.y - player.h;
-    player.vy = 0;
-    player.isGrounded = true;
-    player.jumpsLeft = MAX_JUMPS;
-  } else {
-    player.isGrounded = false;
+// 横方向の衝突判定
+function collideX() {
+  for (const b of blocksOf()) {
+    if (!aabb(player, b)) {
+      continue;
+    }
+
+    if (player.vx > 0) {
+      player.x = b.x - player.w;
+    } else if (player.vx < 0) {
+      player.x = b.x + b.w;
+    }
+  }
+
+  // ステージの左右から出ないようにする
+  player.x = Math.max(
+    0,
+    Math.min(player.x, STAGE_W - player.w)
+  );
+}
+
+// 縦方向の衝突判定
+function collideY() {
+  player.isGrounded = false;
+
+  for (const b of blocksOf()) {
+    if (!aabb(player, b)) {
+      continue;
+    }
+
+    // 落下中にブロックへ接触した場合
+    if (player.vy > 0) {
+      player.y = b.y - player.h;
+      player.vy = 0;
+      player.isGrounded = true;
+      player.jumpsLeft = MAX_JUMPS;
+    }
+    // 上昇中に天井へ接触した場合
+    else if (player.vy < 0) {
+      player.y = b.y + b.h;
+      player.vy = 0;
+    }
   }
 }
 
@@ -92,6 +126,7 @@ function decideState() {
     if (player.vy < 0) {
       return "jump";
     }
+
     return "fall";
   }
 
@@ -104,6 +139,7 @@ function decideState() {
 
 // プレイヤーを更新する
 function updatePlayer(dt) {
+  // 横方向の移動
   player.vx = 0;
 
   if (keys["ArrowRight"]) {
@@ -114,19 +150,12 @@ function updatePlayer(dt) {
     player.vx = -MOVE_SPEED;
   }
 
-  // 横移動
   player.x += player.vx * dt;
 
-  // 画面外に出ないようにする
-  if (player.x < 0) {
-    player.x = 0;
-  }
+  // 横方向の衝突判定
+  collideX();
 
-  if (player.x + player.w > canvas.width) {
-    player.x = canvas.width - player.w;
-  }
-
-  // 向き
+  // プレイヤーの向き
   if (player.vx > 0) {
     player.facing = 1;
   }
@@ -135,14 +164,14 @@ function updatePlayer(dt) {
     player.facing = -1;
   }
 
-  // 重力
+  // 重力と縦方向の移動
   player.vy += GRAVITY * dt;
   player.y += player.vy * dt;
 
-  // 床との衝突
-  collideWithFloor();
+  // 縦方向の衝突判定
+  collideY();
 
-  // アニメーション状態
+  // アニメーションの状態を更新
   const newState = decideState();
 
   if (newState !== player.state) {
@@ -151,6 +180,7 @@ function updatePlayer(dt) {
     player.frameTimer = 0;
   }
 
+  // アニメーションのコマを進める
   player.frameTimer += dt;
 
   if (player.frameTimer >= FRAME_TIME) {
@@ -160,26 +190,30 @@ function updatePlayer(dt) {
     player.frameTimer = 0;
   }
 
-  // 無敵時間
+  // 無敵時間を減らす
   if (player.hitTimer > 0) {
-    player.hitTimer = Math.max(0, player.hitTimer - dt);
+    player.hitTimer = Math.max(
+      0,
+      player.hitTimer - dt
+    );
   }
 
-  // マウスの方向を計算
+  // マウスの方向を計算する
+  // カメラの移動量を加えてステージ座標に変換する
   const pcx = player.x + player.w / 2;
   const pcy = player.y + player.h / 2;
 
   player.aim = Math.atan2(
     mouse.y - pcy,
-    mouse.x - pcx
+    mouse.x + camera.x - pcx
   );
 }
 
-// プレイヤーを描く
+// プレイヤーを描画する
 function drawPlayer() {
   ctx.save();
 
-  // 無敵時間中は半透明
+  // 無敵時間中は半透明にする
   if (player.hitTimer > 0) {
     ctx.globalAlpha = 0.4;
   }
@@ -208,19 +242,21 @@ function drawPlayer() {
       player.h
     );
   } else {
+    // 画像が読み込まれない場合の代わりの表示
     ctx.fillStyle = "#ffd700";
-    ctx.fillRect(player.x, player.y, player.w, player.h);
+
+    ctx.fillRect(
+      player.x,
+      player.y,
+      player.w,
+      player.h
+    );
   }
 
   ctx.restore();
-
-  // HP表示
-  ctx.fillStyle = "white";
-  ctx.font = "14px monospace";
-  ctx.fillText("HP = " + player.hp, 10, 20);
 }
 
-// 砲身を描く
+// プレイヤーの向きに合わせて砲身を描画する
 function drawCannon() {
   ctx.save();
 

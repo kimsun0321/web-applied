@@ -1,27 +1,30 @@
 
-// ゲームで使う便利な関数
+// ゲームで使う共通関数
 
-// 2つの四角が重なっているか調べる関数
+// 矩形同士が重なっているか判定する
 function aabb(a, b) {
-  return a.x < b.x + b.w &&
-         a.x + a.w > b.x &&
-         a.y < b.y + b.h &&
-         a.y + a.h > b.y;
+  return (
+    a.x < b.x + b.w &&
+    a.x + a.w > b.x &&
+    a.y < b.y + b.h &&
+    a.y + a.h > b.y
+  );
 }
 
-// マウスの位置
-const mouse = {
-  x: 0,
-  y: 0
-};
+// 数値を指定した範囲に収める
+function clamp(value, min, max) {
+  return Math.max(
+    min,
+    Math.min(value, max)
+  );
+}
 
-// マウスを動かしたとき
-canvas.addEventListener("mousemove", (e) => {
-  const rect = canvas.getBoundingClientRect();
+// 2点間の距離を求める
+function distance(x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
 
-  mouse.x = (e.clientX - rect.left) *
-    (canvas.width / rect.width);
-
-  mouse.y = (e.clientY - rect.top) *
-    (canvas.height / rect.height);
-});
+  return Math.sqrt(
+    dx * dx + dy * dy
+  );
+}

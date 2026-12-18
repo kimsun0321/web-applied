@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>気づく敵ランナー</title>
+  <title>空中遺跡への挑戦</title>
 
   <style>
     body {
@@ -12,38 +12,38 @@
       padding: 20px;
       background-color: #222;
       color: white;
-      font-family: sans-serif;
       text-align: center;
+      font-family: sans-serif;
     }
 
     canvas {
       display: block;
       margin: 20px auto;
       border: 2px solid white;
-      background-color: #87ceeb;
+      background-color: skyblue;
       max-width: 100%;
     }
   </style>
 </head>
 
 <body>
-  <h1>気づく敵ランナー</h1>
+  <h1>空中遺跡への挑戦</h1>
 
   <p>
     ← →：移動　
-    Space：ジャンプ　
-    マウスクリック：弾を撃つ　
-    Enter：開始・再挑戦
+    Space：ジャンプ・2段ジャンプ　
+    マウスクリック：弾を撃つ
   </p>
 
-  <canvas id="stage" width="600" height="240"></canvas>
+  <canvas id="stage" width="640" height="360"></canvas>
 
   <script src="tools.js"></script>
   <script src="stage.js"></script>
   <script src="player.js"></script>
   <script src="enemy.js"></script>
-  <script src="shield.js"></script>
   <script src="bullet.js"></script>
+  <script src="firedar.js"></script>
+  <script src="shield.js"></script>
   <script src="main.js"></script>
 </body>
 </html>

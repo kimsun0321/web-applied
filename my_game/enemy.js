@@ -9,7 +9,10 @@ function createEnemy(x, vx) {
     w: 32,
     h: 32,
     vx: vx,
-    alive: true
+    alive: true,
+    type: "normal",
+    normalSpeed: Math.abs(vx),
+    nearSpeed: Math.abs(vx) * 2
   };
 }
 
@@ -20,12 +23,12 @@ let enemies = [];
 function resetEnemies() {
   enemies = [];
 
-  enemies.push(createEnemy(200, 80));
-  enemies.push(createEnemy(380, -120));
-  enemies.push(createEnemy(540, 60));
+  enemies.push(createEnemy(520, 80));
+  enemies.push(createEnemy(900, -120));
+  enemies.push(createEnemy(1320, 60));
 
-  // プレイヤーに気づく敵
-  const special = createEnemy(300, 80);
+  // プレイヤーに近づくと速くなる敵
+  const special = createEnemy(1080, 80);
   special.type = "chase";
   special.normalSpeed = 80;
   special.nearSpeed = 160;
@@ -39,17 +42,25 @@ resetEnemies();
 // 敵を動かす
 function updateEnemies(dt) {
   for (const enemy of enemies) {
+    if (!enemy.alive) {
+      continue;
+    }
+
+    // 追いかける敵
     if (enemy.type === "chase") {
       const dx =
-        (player.x + player.w / 2) -
+        player.x + player.w / 2 -
         (enemy.x + enemy.w / 2);
 
       const dy =
-        (player.y + player.h / 2) -
+        player.y + player.h / 2 -
         (enemy.y + enemy.h / 2);
 
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      const direction = enemy.vx >= 0 ? 1 : -1;
+      const distance = Math.sqrt(
+        dx * dx + dy * dy
+      );
+
+      const direction = dx >= 0 ? 1 : -1;
 
       if (distance < 150) {
         enemy.vx = direction * enemy.nearSpeed;
@@ -61,15 +72,15 @@ function updateEnemies(dt) {
     // 敵を移動
     enemy.x += enemy.vx * dt;
 
-    // 左端で反転
+    // ステージの左端で反転
     if (enemy.x < 0) {
       enemy.x = 0;
       enemy.vx = Math.abs(enemy.vx);
     }
 
-    // 右端で反転
-    if (enemy.x + enemy.w > canvas.width) {
-      enemy.x = canvas.width - enemy.w;
+    // ステージの右端で反転
+    if (enemy.x + enemy.w > STAGE_W) {
+      enemy.x = STAGE_W - enemy.w;
       enemy.vx = -Math.abs(enemy.vx);
     }
   }
@@ -82,32 +93,38 @@ function collideWithEnemies(prevBottom) {
       continue;
     }
 
+    if (!aabb(player, enemy)) {
+      continue;
+    }
+
+    // 上から敵を踏んだ場合
     if (
-      aabb(player, enemy) &&
-      prevBottom <= enemy.y &&
+      prevBottom <= enemy.y + 8 &&
       player.vy > 0
     ) {
-      // 上から踏んだ場合
       enemy.alive = false;
       player.vy = -JUMP_SPEED / 2;
       player.jumpsLeft = MAX_JUMPS;
-    } else if (
-      aabb(player, enemy) &&
-      player.hitTimer <= 0
-    ) {
-      // 横からぶつかった場合
+    } else if (player.hitTimer <= 0) {
+      // 横から敵に触れた場合
       player.hp--;
       player.hitTimer = HIT_TIME;
     }
   }
 
   // 生きている敵だけ残す
-  enemies = enemies.filter((enemy) => enemy.alive);
+  enemies = enemies.filter(
+    (enemy) => enemy.alive
+  );
 }
 
-// 敵を描く
+// 敵を描画する
 function drawEnemies() {
   for (const enemy of enemies) {
+    if (!enemy.alive) {
+      continue;
+    }
+
     if (enemy.type === "chase") {
       ctx.fillStyle = "purple";
     } else {
@@ -121,8 +138,4 @@ function drawEnemies() {
       enemy.h
     );
   }
-
-  ctx.fillStyle = "white";
-  ctx.font = "14px monospace";
-  ctx.fillText("敵 = " + enemies.length, 10, 40);
 }

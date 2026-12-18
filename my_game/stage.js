@@ -1,59 +1,99 @@
 
-// ステージ：画面と床
-
+// ステージ：40列×9行のタイルマップ
 const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
+const TILE = 40;
 
-// 床
-const floor = {
-  x: 0,
-  y: 200,
-  w: canvas.width,
-  h: 40
-};
+// 列の目盛り
+// 0         1         2         3
+// 0123456789012345678901234567890123456789
 
-// 浮遊するコイン
-const coin = {
-  x: 500,
-  baseY: 125,
-  y: 125,
-  w: 20,
-  h: 20,
-  time: 0,
-  speed: 2,
-  amplitude: 20
-};
+const map = [
+  "........................................",
+  "........................................",
+  "........................................",
+  "........................................",
+  "..............###.........###...........",
+  "........#####.........###.........###...",
+  ".....###........#####.........###.......",
+  "......................................G.",
+  "########################################"
+];
 
-// コインの更新
-function updateCoin(dt) {
-  coin.time += dt;
+const STAGE_W = map[0].length * TILE;
+const STAGE_H = map.length * TILE;
+const floor = { y: (map.length - 1) * TILE };
+const camera = { x: 0 };
 
-  coin.y =
-    coin.baseY +
-    Math.sin(coin.time * coin.speed) *
-    coin.amplitude;
+// マップ内の # を衝突判定用ブロックに変換する
+function blocksOf() {
+  const blocks = [];
+
+  for (let row = 0; row < map.length; row++) {
+    for (let col = 0; col < map[row].length; col++) {
+      if (map[row][col] === "#") {
+        blocks.push({
+          x: col * TILE,
+          y: row * TILE,
+          w: TILE,
+          h: TILE
+        });
+      }
+    }
+  }
+
+  return blocks;
 }
 
-// コインを描く
-function drawCoin() {
-  ctx.fillStyle = "#ffd700";
-  ctx.beginPath();
+// G の位置を探す
+function goalOf() {
+  for (let row = 0; row < map.length; row++) {
+    for (let col = 0; col < map[row].length; col++) {
+      if (map[row][col] === "G") {
+        return {
+          x: col * TILE,
+          y: row * TILE,
+          w: TILE,
+          h: TILE
+        };
+      }
+    }
+  }
 
-  ctx.arc(
-    coin.x + coin.w / 2,
-    coin.y + coin.h / 2,
-    coin.w / 2,
+  return null;
+}
+
+// プレイヤーを画面中央付近で追い、ステージ端で止める
+function updateCamera() {
+  camera.x = player.x + player.w / 2 - canvas.width / 2;
+
+  camera.x = Math.max(
     0,
-    Math.PI * 2
+    Math.min(camera.x, STAGE_W - canvas.width)
   );
-
-  ctx.fill();
 }
 
-// ステージを描く
+// ステージを描画する
 function drawStage() {
   ctx.fillStyle = "#203060";
-  ctx.fillRect(floor.x, floor.y, floor.w, floor.h);
 
-  drawCoin();
+  for (const b of blocksOf()) {
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+  }
+
+  const goal = goalOf();
+
+  if (goal) {
+    // ゴールの旗
+    ctx.fillStyle = "#f5f5f5";
+    ctx.fillRect(goal.x + 7, goal.y + 3, 4, 37);
+
+    ctx.fillStyle = "#ffd700";
+    ctx.beginPath();
+    ctx.moveTo(goal.x + 11, goal.y + 4);
+    ctx.lineTo(goal.x + 34, goal.y + 12);
+    ctx.lineTo(goal.x + 11, goal.y + 21);
+    ctx.closePath();
+    ctx.fill();
+  }
 }

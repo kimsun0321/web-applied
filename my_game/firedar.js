@@ -1,110 +1,130 @@
 
-// 回転するファイアバー
+// 回転するファイアバーの設定
 
-const BALL_COUNT = 6;
-const BALL_GAP = 0.25;
-const BALL_SIZE = 16;
-
-// ファイアバーを作る
-function createBar(cx, cy, speed) {
-  return {
-    x: cx,
-    y: cy,
-    angle: 0,
-    speed: speed
-  };
-}
+const BAR_LENGTH = 90;
+const BAR_WIDTH = 10;
+const BAR_SPEED = 2;
 
 // ファイアバーの配列
 let bars = [];
+
+// ファイアバーを作る
+function createBar(x, y, angle) {
+  return {
+    x: x,
+    y: y,
+    angle: angle,
+    length: BAR_LENGTH,
+    width: BAR_WIDTH,
+    speed: BAR_SPEED
+  };
+}
 
 // ファイアバーを初期状態に戻す
 function resetBars() {
   bars = [];
 
   bars.push(
-    createBar(300, 120, 1.5)
+    createBar(850, floor.y - 80, 0)
   );
 
   bars.push(
-    createBar(470, 130, -1.2)
+    createBar(1250, floor.y - 100, Math.PI / 4)
   );
 }
 
-// ファイアバーの位置を計算
-function ballsOf(bar) {
-  const balls = [];
+// 最初のファイアバーを作る
+resetBars();
 
-  for (let i = 0; i < BALL_COUNT; i++) {
-    const angle = bar.angle + i * BALL_GAP;
-
-    const distance = 25 + i * 15;
-
-    const x =
-      bar.x + Math.cos(angle) * distance;
-
-    const y =
-      bar.y + Math.sin(angle) * distance;
-
-    balls.push({
-      x: x - BALL_SIZE / 2,
-      y: y - BALL_SIZE / 2,
-      w: BALL_SIZE,
-      h: BALL_SIZE
-    });
-  }
-
-  return balls;
-}
-
-// ファイアバーを更新
+// ファイアバーを更新する
 function updateBars(dt) {
   for (const bar of bars) {
     bar.angle += bar.speed * dt;
   }
 }
 
-// ファイアバーを描く
-function drawBars() {
-  for (const bar of bars) {
-    const balls = ballsOf(bar);
-
-    for (let i = 0; i < balls.length; i++) {
-      const ball = balls[i];
-
-      ctx.fillStyle = "#ff4500";
-
-      ctx.beginPath();
-      ctx.arc(
-        ball.x + ball.w / 2,
-        ball.y + ball.h / 2,
-        BALL_SIZE / 2,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-    }
-  }
-}
-
-// ファイアバーとプレイヤーの衝突判定
+// プレイヤーとファイアバーの衝突判定
 function collideWithBars() {
   if (player.hitTimer > 0) {
     return;
   }
 
-  for (const bar of bars) {
-    const balls = ballsOf(bar);
+  const px = player.x + player.w / 2;
+  const py = player.y + player.h / 2;
 
-    for (const ball of balls) {
-      if (aabb(player, ball)) {
-        player.hp--;
-        player.hitTimer = HIT_TIME;
-        return;
-      }
+  for (const bar of bars) {
+    const dx = Math.cos(bar.angle) * bar.length / 2;
+    const dy = Math.sin(bar.angle) * bar.length / 2;
+
+    const x1 = bar.x - dx;
+    const y1 = bar.y - dy;
+    const x2 = bar.x + dx;
+    const y2 = bar.y + dy;
+
+    // プレイヤーの中心から棒までの距離を調べる
+    const lineX = x2 - x1;
+    const lineY = y2 - y1;
+
+    const lengthSquared =
+      lineX * lineX + lineY * lineY;
+
+    let t = 0;
+
+    if (lengthSquared > 0) {
+      t = (
+        (px - x1) * lineX +
+        (py - y1) * lineY
+      ) / lengthSquared;
+    }
+
+    t = Math.max(0, Math.min(1, t));
+
+    const nearestX = x1 + t * lineX;
+    const nearestY = y1 + t * lineY;
+
+    const distanceX = px - nearestX;
+    const distanceY = py - nearestY;
+
+    const distance = Math.sqrt(
+      distanceX * distanceX +
+      distanceY * distanceY
+    );
+
+    if (distance < player.w / 2 + bar.width / 2) {
+      player.hp--;
+      player.hitTimer = HIT_TIME;
+      break;
     }
   }
 }
 
-// 最初のファイアバーを作る
-resetBars();
+// ファイアバーを描画する
+function drawBars() {
+  ctx.save();
+
+  for (const bar of bars) {
+    ctx.translate(bar.x, bar.y);
+    ctx.rotate(bar.angle);
+
+    ctx.fillStyle = "#ff4500";
+
+    ctx.fillRect(
+      -bar.length / 2,
+      -bar.width / 2,
+      bar.length,
+      bar.width
+    );
+
+    // 棒の中心
+    ctx.fillStyle = "#333333";
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.translate(-camera.x, 0);
+  }
+
+  ctx.restore();
+}

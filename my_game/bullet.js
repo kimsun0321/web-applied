@@ -14,6 +14,13 @@ let shootTimer = 0;
 // 命中エフェクトの配列
 let hitEffects = [];
 
+// マウスの位置
+// stage.jsなどから参照する
+const mouse = {
+  x: 0,
+  y: 0
+};
+
 // 弾を1発作る
 function createBullet(x, y, angle) {
   return {
@@ -62,10 +69,12 @@ function shoot() {
 canvas.addEventListener("pointerdown", (e) => {
   const rect = canvas.getBoundingClientRect();
 
-  mouse.x = (e.clientX - rect.left) *
+  mouse.x =
+    (e.clientX - rect.left) *
     (canvas.width / rect.width);
 
-  mouse.y = (e.clientY - rect.top) *
+  mouse.y =
+    (e.clientY - rect.top) *
     (canvas.height / rect.height);
 
   if (gameState === "playing") {
@@ -97,8 +106,8 @@ function updateBullets(dt) {
 
     // 画面外に出たら消す
     if (
-      b.x < -20 ||
-      b.x > canvas.width + 20 ||
+      b.x < camera.x - 20 ||
+      b.x > camera.x + canvas.width + 20 ||
       b.y < -20 ||
       b.y > canvas.height + 20
     ) {
@@ -106,7 +115,6 @@ function updateBullets(dt) {
     }
   }
 
-  // 生きている弾だけ残す
   bullets = bullets.filter((b) => b.alive);
 }
 
@@ -139,17 +147,10 @@ function collideBullets() {
     }
 
     for (const enemy of enemies) {
-      if (
-        enemy.alive &&
-        aabb(b, enemy)
-      ) {
-        // 敵を倒す
+      if (enemy.alive && aabb(b, enemy)) {
         enemy.alive = false;
-
-        // 弾を消す
         b.alive = false;
 
-        // 敵の中心に火花を出す
         const cx = enemy.x + enemy.w / 2;
         const cy = enemy.y + enemy.h / 2;
 
@@ -160,7 +161,6 @@ function collideBullets() {
     }
   }
 
-  // 生きている弾と敵だけ残す
   bullets = bullets.filter((b) => b.alive);
   enemies = enemies.filter((enemy) => enemy.alive);
 }

@@ -3,9 +3,9 @@
 const GRAVITY = 2000;
 const JUMP_SPEED = 700;
 const MOVE_SPEED = 240;
-const MAX_JUMPS = 2;
 
 // HPと無敵時間
+const MAX_JUMPS = 2;
 const MAX_HP = 4;
 const HIT_TIME = 1.5;
 
@@ -51,16 +51,19 @@ document.addEventListener("keydown", (e) => {
   if (
     e.code === "ArrowLeft" ||
     e.code === "ArrowRight" ||
-    e.code === "Space"
+    e.code === "Space" ||
+    e.code === "KeyA" ||
+    e.code === "KeyD" ||
+    e.code === "KeyW"
   ) {
     e.preventDefault();
   }
 
   keys[e.code] = true;
 
-  // 2段ジャンプ
+  // WキーまたはSpaceキーでジャンプ
   if (
-    e.code === "Space" &&
+    (e.code === "Space" || e.code === "KeyW") &&
     !e.repeat &&
     gameState === "playing" &&
     player.jumpsLeft > 0
@@ -89,7 +92,6 @@ function collideX() {
     }
   }
 
-  // ステージの左右から出ないようにする
   player.x = Math.max(
     0,
     Math.min(player.x, STAGE_W - player.w)
@@ -105,15 +107,12 @@ function collideY() {
       continue;
     }
 
-    // 落下中にブロックへ接触した場合
     if (player.vy > 0) {
       player.y = b.y - player.h;
       player.vy = 0;
       player.isGrounded = true;
       player.jumpsLeft = MAX_JUMPS;
-    }
-    // 上昇中に天井へ接触した場合
-    else if (player.vy < 0) {
+    } else if (player.vy < 0) {
       player.y = b.y + b.h;
       player.vy = 0;
     }
@@ -139,23 +138,22 @@ function decideState() {
 
 // プレイヤーを更新する
 function updatePlayer(dt) {
-  // 横方向の移動
   player.vx = 0;
 
-  if (keys["ArrowRight"]) {
+  // Dキーまたは右矢印キーで右移動
+  if (keys["ArrowRight"] || keys["KeyD"]) {
     player.vx = MOVE_SPEED;
   }
 
-  if (keys["ArrowLeft"]) {
+  // Aキーまたは左矢印キーで左移動
+  if (keys["ArrowLeft"] || keys["KeyA"]) {
     player.vx = -MOVE_SPEED;
   }
 
   player.x += player.vx * dt;
 
-  // 横方向の衝突判定
   collideX();
 
-  // プレイヤーの向き
   if (player.vx > 0) {
     player.facing = 1;
   }
@@ -164,14 +162,11 @@ function updatePlayer(dt) {
     player.facing = -1;
   }
 
-  // 重力と縦方向の移動
   player.vy += GRAVITY * dt;
   player.y += player.vy * dt;
 
-  // 縦方向の衝突判定
   collideY();
 
-  // アニメーションの状態を更新
   const newState = decideState();
 
   if (newState !== player.state) {
@@ -180,7 +175,6 @@ function updatePlayer(dt) {
     player.frameTimer = 0;
   }
 
-  // アニメーションのコマを進める
   player.frameTimer += dt;
 
   if (player.frameTimer >= FRAME_TIME) {
@@ -190,7 +184,6 @@ function updatePlayer(dt) {
     player.frameTimer = 0;
   }
 
-  // 無敵時間を減らす
   if (player.hitTimer > 0) {
     player.hitTimer = Math.max(
       0,
@@ -198,8 +191,6 @@ function updatePlayer(dt) {
     );
   }
 
-  // マウスの方向を計算する
-  // カメラの移動量を加えてステージ座標に変換する
   const pcx = player.x + player.w / 2;
   const pcy = player.y + player.h / 2;
 
@@ -213,12 +204,10 @@ function updatePlayer(dt) {
 function drawPlayer() {
   ctx.save();
 
-  // 無敵時間中は半透明にする
   if (player.hitTimer > 0) {
     ctx.globalAlpha = 0.4;
   }
 
-  // 画像が読み込まれている場合
   if (playerImg.complete && playerImg.naturalWidth > 0) {
     const sx = player.frameIndex * FRAME_SIZE;
     const sy = ANIMS[player.state].row * FRAME_SIZE;
@@ -242,9 +231,7 @@ function drawPlayer() {
       player.h
     );
   } else {
-    // 画像が読み込まれない場合の代わりの表示
     ctx.fillStyle = "#ffd700";
-
     ctx.fillRect(
       player.x,
       player.y,
@@ -256,7 +243,7 @@ function drawPlayer() {
   ctx.restore();
 }
 
-// プレイヤーの向きに合わせて砲身を描画する
+// プレイヤーの砲身を描画する
 function drawCannon() {
   ctx.save();
 
